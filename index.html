@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Straum | The Jan Mayen Field Guide</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;900&family=IBM+Plex+Mono:wght@400;500;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Softened Palette */
+            --bg-dark-slate: #14161A; 
+            --bg-glacier-gray: #E2E8F0;
+            --arctic-blue: #64A1CE; 
+            --arctic-glow: rgba(100, 161, 206, 0.4);
+            --text-on-dark: #F1F5F9;  
+            --text-on-light: #1E293B;
+            --border-muted: #2D3748; 
+            --border-light: #CBD5E1;
+        }
+
+        * { cursor: crosshair; }
+
+        body {
+            background-color: var(--bg-glacier-gray);
+            color: var(--text-on-light);
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Grain Overlay */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3%3Ffilter id='noiseFilter'%3E%3FfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3F/filter%3E%3Frect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3F/svg%3E");
+            opacity: 0.1;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        .grid-bg-dark {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-size: 40px 40px;
+            background-image: linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px), 
+                              linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px);
+            z-index: 0;
+        }
+
+        .grid-bg-light {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-size: 40px 40px;
+            background-image: linear-gradient(to right, rgba(0,0,0,0.07) 1px, transparent 1px), 
+                              linear-gradient(to bottom, rgba(0,0,0,0.07) 1px, transparent 1px);
+            z-index: 0;
+        }
+
+        h1, h2, h3 {
+            font-family: 'Barlow Condensed', sans-serif;
+            text-transform: uppercase;
+            letter-spacing: -0.01em;
+        }
+
+        .mono {
+            font-family: 'IBM Plex Mono', monospace;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+        }
+
+        .btn-primary {
+            background-color: var(--arctic-blue);
+            color: #000;
+            padding: 1.25rem 2.5rem;
+            text-transform: uppercase;
+            font-family: 'Barlow Condensed', sans-serif;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            transition: all 0.5s cubic-bezier(0.19, 1, 0.22, 1);
+            display: inline-block;
+            cursor: pointer;
+            border: none;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 15px rgba(100, 161, 206, 0.3);
+        }
+
+        .btn-primary:hover {
+            background-color: #1E293B;
+            color: #FFF;
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(100, 161, 206, 0.5);
+        }
+
+        .ticker-wrap {
+            width: 100%;
+            overflow: hidden;
+            background: #0F172A;
+            padding: 2.5rem 0;
+            border-top: 1px solid var(--border-muted);
+            border-bottom: 1px solid var(--border-muted);
+            position: relative;
+            z-index: 10;
+        }
+
+        .ticker {
+            display: flex;
+            white-space: nowrap;
+            animation: ticker 40s linear infinite;
+            color: var(--text-on-dark);
+        }
+
+        @keyframes ticker {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 1s cubic-bezier(0.19, 1, 0.22, 1);
+        }
+
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .parallax-text {
+            position: absolute;
+            font-family: 'Barlow Condensed', sans-serif;
+            font-size: 15vw;
+            font-weight: 900;
+            white-space: nowrap;
+            pointer-events: none;
+            z-index: 1;
+            text-transform: uppercase;
+            will-change: transform;
+        }
+
+        .parallax-dark { color: rgba(255,255,255,0.05); }
+        .parallax-light { color: rgba(0,0,0,0.04); }
+
+        #parallax-norwegian { top: 8%; left: 50%; transform: translateX(-50%); }
+        #parallax-precision { bottom: 5%; left: 10%; }
+        #parallax-velkommen { top: 5%; left: 10%; }
+
+        /* Opaque Card Styles for "The Guide" Section */
+        .curriculum-card {
+            background-color: #F8FAFC; 
+            border: 1px solid var(--border-light);
+            padding: 3rem 2rem;
+            margin-bottom: 1.5rem;
+            transition: all 0.5s cubic-bezier(0.19, 1, 0.22, 1);
+            position: relative;
+            outline: none;
+            cursor: pointer;
+            z-index: 2; 
+        }
+
+        .curriculum-card:hover {
+            background-color: #FFFFFF; 
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.08);
+            border-color: var(--arctic-blue);
+        }
+
+        /* Glow effect on click/focus */
+        .curriculum-card:focus, .curriculum-card:active {
+            background-color: #FFFFFF;
+            border-color: var(--arctic-blue);
+            box-shadow: 0 0 35px var(--arctic-glow);
+        }
+
+        .curriculum-card:hover .mono-num {
+            color: var(--text-on-light);
+            opacity: 1;
+        }
+
+        .mono-num { 
+            transition: all 0.4s ease; 
+            opacity: 0.3; 
+            color: #64748b; 
+        }
+
+        .input-field {
+            background: #F8FAFC;
+            border: 1px solid var(--border-light);
+            color: #1E293B;
+            padding: 1.25rem;
+            width: 100%;
+            outline: none;
+            font-weight: 700;
+            transition: all 0.3s ease;
+        }
+
+        .input-field-dark {
+            background: #1E293B;
+            border: 1px solid var(--border-muted);
+            color: #FFFFFF;
+        }
+
+        .input-field:focus {
+            border-color: var(--arctic-blue);
+            box-shadow: 0 0 15px var(--arctic-glow);
+        }
+
+        .negative-opt-out {
+            color: #64748b;
+            text-decoration: none;
+            font-size: 11px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-block;
+            margin-top: 1.5rem;
+            border-bottom: 1px solid transparent;
+        }
+
+        .negative-opt-out:hover {
+            color: var(--arctic-blue);
+            border-bottom-color: var(--arctic-blue);
+        }
+
+        .glow-line {
+            height: 1px;
+            background: var(--arctic-blue);
+            box-shadow: 0 0 10px var(--arctic-glow);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- HERO (PAGE 1: LIGHT) -->
+    <header class="relative pt-64 pb-48 px-6 overflow-hidden bg-[var(--bg-glacier-gray)] text-[var(--text-on-light)]">
+        <div class="grid-bg-light"></div>
+        <div id="parallax-norwegian" class="parallax-text parallax-light">NORWEGIAN</div>
+        
+        <nav class="fixed top-0 w-full z-[100] bg-[#E2E8F0]/90 backdrop-blur-xl border-b border-[#CBD5E1]">
+            <div class="max-w-7xl mx-auto px-6 py-5 flex justify-between items-center">
+                <div class="mono font-black text-xl tracking-tighter text-slate-900">STRAUM <span class="text-[var(--arctic-blue)]">FIELD GUIDE</span></div>
+                <div class="hidden lg:flex space-x-12 mono text-[10px] font-black text-slate-700">
+                    <a href="#philosophy" class="hover:text-[var(--arctic-blue)] transition-colors">Origin Story</a>
+                    <a href="#curriculum" class="hover:text-[var(--arctic-blue)] transition-colors">The Guide</a>
+                    <a href="#cta" class="hover:text-[var(--arctic-blue)] transition-colors">Begin Journey</a>
+                </div>
+                <a href="#cta" class="btn-primary text-[10px] py-2.5 px-8 hidden sm:block">Start Course</a>
+            </div>
+        </nav>
+
+        <div class="max-w-6xl mx-auto text-center relative z-10">
+            <span class="mono text-[var(--arctic-blue)] mb-8 block font-black tracking-[0.4em] reveal text-sm md:text-base">Volume 04 / Jan Mayen</span>
+            <h1 class="text-7xl md:text-[11rem] font-bold mb-10 leading-[0.85] text-slate-900 reveal">The Field<br>Guide</h1>
+            <p class="text-xl md:text-3xl text-slate-600 mb-16 max-w-3xl mx-auto font-medium leading-relaxed reveal">
+                A five-day masterclass on translating raw landscape into architectural watchmaking. 
+            </p>
+            
+            <div class="max-w-lg mx-auto reveal">
+                <form class="space-y-0 flex flex-col sm:flex-row group" onsubmit="handleSignup(event)">
+                    <input type="email" placeholder="ENTER EMAIL ADDRESS" required class="input-field text-center sm:text-left mono text-[10px] group-hover:border-[var(--arctic-blue)]">
+                    <button type="submit" class="btn-primary whitespace-nowrap text-sm px-10">Request Access</button>
+                </form>
+                <div class="mt-4">
+                    <span class="negative-opt-out mono font-bold" onclick="handleOptOut()">I'll find my own way</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- TICKER (DARK TRANSITION) -->
+    <div class="ticker-wrap">
+        <div class="ticker mono font-bold italic">
+            <div class="ticker-item">— DESIGNED IN OSLO</div>
+            <div class="ticker-item">— 100M WATER RESISTANT</div>
+            <div class="ticker-item">— LAUREATO-INSPIRED INTEGRATED BRACELET</div>
+            <div class="ticker-item">— SWISS SELLITA SW200-1</div>
+            <div class="ticker-item">— MULTI-LAYERED FUMÉ DIALS</div>
+            <div class="ticker-item">— DESIGNED IN OSLO</div>
+            <div class="ticker-item">— 100M WATER RESISTANT</div>
+            <div class="ticker-item">— LAUREATO-INSPIRED INTEGRATED BRACELET</div>
+            <div class="ticker-item">— SWISS SELLITA SW200-1</div>
+            <div class="ticker-item">— MULTI-LAYERED FUMÉ DIALS</div>
+        </div>
+    </div>
+
+    <!-- PHILOSOPHY (PAGE 2: DARK) -->
+    <section id="philosophy" class="py-64 px-6 relative bg-[var(--bg-dark-slate)] text-[var(--text-on-dark)] overflow-hidden">
+        <div class="grid-bg-dark"></div>
+        <div id="parallax-precision" class="parallax-text parallax-dark">PRECISION</div>
+        
+        <div class="max-w-5xl mx-auto relative z-10">
+            <div class="flex items-center gap-6 mb-8 reveal">
+                <div class="h-[2px] w-16 bg-[var(--arctic-blue)]"></div>
+                <span class="mono text-[var(--arctic-blue)] font-bold text-lg md:text-xl">Design Philosophy</span>
+            </div>
+            <h2 class="text-6xl md:text-8xl mb-16 leading-[0.9] text-white reveal">Landscape<br><span class="text-slate-500">As A Blueprint.</span></h2>
+            <div class="grid md:grid-cols-2 gap-16 text-xl reveal">
+                <p class="font-bold leading-relaxed text-slate-100">
+                    We don't look at other watches for inspiration. We look at the way light hits a glacier at 4 AM in February. We look at the texture of volcanic sand on Jan Mayen island.
+                </p>
+                <p class="font-medium text-slate-400 leading-relaxed">
+                    Straum was founded by industrial designers who believe a watch shouldn't just tell time—it should hold a piece of the world. Our watches are mechanical vessels for Norwegian geography.
+                </p>
+            </div>
+            
+            <div class="mt-24 group reveal">
+                <div class="bg-[#1E293B] p-12 border border-slate-700 transition-all duration-500 group-hover:shadow-[0_40px_80px_-20px_rgba(0,0,0,0.5)] group-hover:-translate-y-2">
+                    <p class="text-3xl md:text-4xl italic text-white font-black mb-10 leading-tight">
+                        "If you can't feel the cold of the North Sea when you look at the dial, we haven't done our job."
+                    </p>
+                    <div class="flex items-center gap-4">
+                        <div class="w-10 h-[2px] bg-slate-400"></div>
+                        <span class="mono text-[11px] text-slate-400 font-black tracking-widest">ØYSTEIN HELLE HUSBY</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CURRICULUM (PAGE 3: LIGHT) -->
+    <section id="curriculum" class="py-48 bg-[var(--bg-glacier-gray)] px-6 border-y border-[var(--border-light)] relative">
+        <div class="grid-bg-light"></div>
+        <div class="max-w-7xl mx-auto relative z-10">
+            <div class="flex flex-col md:flex-row justify-between items-end mb-32 gap-8">
+                <div class="reveal">
+                    <h2 class="text-7xl md:text-9xl mb-4 text-slate-900">The Guide</h2>
+                    <p class="mono text-[var(--arctic-blue)] font-black text-xl tracking-[0.3em]">5 Lessons in Scandinavian Positioning</p>
+                </div>
+                <div class="mono text-[12px] text-slate-600 font-bold max-w-[320px] text-right leading-loose border-r-2 border-[var(--arctic-blue)] pr-6 reveal">
+                    DEEP DIVES INTO PRODUCTION, PHILOSOPHY, AND THE OSLO STUDIO.
+                </div>
+            </div>
+
+            <div class="space-y-4">
+                <!-- Lesson 01 -->
+                <div class="curriculum-card grid md:grid-cols-12 gap-6 items-center reveal" tabindex="0">
+                    <div class="md:col-span-2 mono text-7xl font-black mono-num">01</div>
+                    <div class="md:col-span-3">
+                        <h4 class="mono text-xs text-[var(--arctic-blue)] font-bold mb-3 tracking-widest">THE GENESIS</h4>
+                        <div class="glow-line w-16"></div>
+                    </div>
+                    <div class="md:col-span-7 text-slate-800 text-xl font-bold leading-snug">How two industrial designers abandoned the "safe" path to build a luxury brand in Oslo.</div>
+                </div>
+                <!-- Lesson 02 -->
+                <div class="curriculum-card grid md:grid-cols-12 gap-6 items-center reveal" tabindex="0">
+                    <div class="md:col-span-2 mono text-7xl font-black mono-num">02</div>
+                    <div class="md:col-span-3">
+                        <h4 class="mono text-xs text-[var(--arctic-blue)] font-bold mb-3 tracking-widest">DIAL TOPOGRAPHY</h4>
+                        <div class="glow-line w-16"></div>
+                    </div>
+                    <div class="md:col-span-7 text-slate-800 text-xl font-bold leading-snug">A technical breakdown of our stamped ripple patterns and the signature "fumé" gradient.</div>
+                </div>
+                <!-- Lesson 03 -->
+                <div class="curriculum-card grid md:grid-cols-12 gap-6 items-center reveal" tabindex="0">
+                    <div class="md:col-span-2 mono text-7xl font-black mono-num">03</div>
+                    <div class="md:col-span-3">
+                        <h4 class="mono text-xs text-[var(--arctic-blue)] font-bold mb-3 tracking-widest">SWISS ENGINEERING</h4>
+                        <div class="glow-line w-16"></div>
+                    </div>
+                    <div class="md:col-span-7 text-slate-800 text-xl font-bold leading-snug">The reality of Swiss production and why we chose the SW200-1 for accuracy.</div>
+                </div>
+                <!-- Lesson 04 -->
+                <div class="curriculum-card grid md:grid-cols-12 gap-6 items-center reveal" tabindex="0">
+                    <div class="md:col-span-2 mono text-7xl font-black mono-num">04</div>
+                    <div class="md:col-span-3">
+                        <h4 class="mono text-xs text-[var(--arctic-blue)] font-bold mb-3 tracking-widest">THE JAN MAYEN CASE</h4>
+                        <div class="glow-line w-16"></div>
+                    </div>
+                    <div class="md:col-span-7 text-slate-800 text-xl font-bold leading-snug">Brushing, polishing, and bead-blasting. The trio of finishes that catch the arctic light.</div>
+                </div>
+                <!-- Lesson 05 -->
+                <div class="curriculum-card grid md:grid-cols-12 gap-6 items-center reveal" tabindex="0">
+                    <div class="md:col-span-2 mono text-7xl font-black mono-num">05</div>
+                    <div class="md:col-span-3">
+                        <h4 class="mono text-xs text-[var(--arctic-blue)] font-bold mb-3 tracking-widest">THE FINAL VERDICT</h4>
+                        <div class="glow-line w-16"></div>
+                    </div>
+                    <div class="md:col-span-7 text-slate-800 text-xl font-bold leading-snug">How to spot a "conviction" brand. The checklist for your next mechanical acquisition.</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FINAL CTA (PAGE 4: DARK) -->
+    <section id="cta" class="py-64 px-6 text-center relative overflow-hidden bg-[var(--bg-dark-slate)]">
+        <div class="grid-bg-dark"></div>
+        <div id="parallax-velkommen" class="parallax-text parallax-dark">VELKOMMEN</div>
+        <div class="max-w-4xl mx-auto relative z-10" id="signup-form-container">
+            <span class="mono text-[var(--arctic-blue)] mb-8 block font-black tracking-[0.4em] reveal text-lg">STUDIO ACCESS</span>
+            <h2 class="text-7xl md:text-[10rem] mb-12 text-white reveal">Join The<br>Chapter.</h2>
+            <p class="text-slate-300 mb-20 font-bold text-2xl max-w-2xl mx-auto reveal">
+                Direct from Oslo. No fluff.
+            </p>
+            
+            <div class="max-w-xl mx-auto reveal">
+                <form class="flex flex-col sm:flex-row gap-0 group" onsubmit="handleSignup(event)">
+                    <input type="email" placeholder="EMAIL ADDRESS" required class="input-field input-field-dark text-center sm:text-left text-sm mono font-black group-hover:border-[var(--arctic-blue)]">
+                    <button type="submit" class="btn-primary whitespace-nowrap px-16 text-lg">Send Guide</button>
+                </form>
+                <div class="mt-8">
+                    <span class="negative-opt-out mono font-bold text-slate-400 hover:text-[var(--arctic-blue)]" onclick="handleOptOut()">I prefer to stay in the dark</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="success-message" class="hidden max-w-4xl mx-auto py-32 text-white">
+            <h2 class="text-8xl md:text-[12rem] mb-10 font-black leading-none">Takk.</h2>
+            <p class="text-slate-400 font-bold text-2xl">The guide is on its way.</p>
+        </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="py-32 px-6 border-t border-[var(--border-muted)] bg-[#0C0E12] relative z-10">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-16">
+            <div class="mono font-black text-5xl tracking-tighter text-white">STRAUM<span class="text-[var(--arctic-blue)]">.</span></div>
+            <div class="mono text-[10px] text-slate-500 font-black text-center md:text-right leading-loose tracking-[0.2em]">
+                © 2026 STRAUM — OSLO, NORWAY.<br>
+                <span class="text-white">NORWEGIAN CONVICTION. SWISS PRECISION.</span>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        const observerOptions = { threshold: 0.15 };
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) entry.target.classList.add('active');
+            });
+        }, observerOptions);
+        document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+        function handleSignup(e) {
+            e.preventDefault();
+            const container = document.getElementById('signup-form-container');
+            const success = document.getElementById('success-message');
+            container.style.opacity = '0';
+            setTimeout(() => {
+                container.style.display = 'none';
+                success.classList.remove('hidden');
+                success.classList.add('reveal', 'active');
+            }, 500);
+        }
+
+        window.addEventListener('scroll', () => {
+            const scrolled = window.pageYOffset;
+            const speed = 0.2;
+            const norwegian = document.getElementById('parallax-norwegian');
+            if (norwegian) norwegian.style.transform = `translateX(calc(-50% + ${scrolled * speed}px))`;
+            
+            const precision = document.getElementById('parallax-precision');
+            if (precision) {
+                const rect = precision.parentElement.getBoundingClientRect();
+                if(rect.top < window.innerHeight && rect.bottom > 0) {
+                    precision.style.transform = `translateX(${(window.innerHeight - rect.top) * speed}px)`;
+                }
+            }
+
+            const velkommen = document.getElementById('parallax-velkommen');
+            if (velkommen) {
+                const rect = velkommen.parentElement.getBoundingClientRect();
+                if(rect.top < window.innerHeight && rect.bottom > 0) {
+                    velkommen.style.transform = `translateX(${(window.innerHeight - rect.top) * speed}px)`;
+                }
+            }
+        });
+
+        function handleOptOut() {
+            document.getElementById('philosophy').scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
